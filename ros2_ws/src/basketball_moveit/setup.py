@@ -34,6 +34,8 @@ setup(
             'pick_ball = basketball_moveit.scripts.pick_ball:main',
             'dunk_ball = basketball_moveit.scripts.dunk_ball:main',
             'throw_check = basketball_moveit.scripts.throw_check:main',
+            'spawn_hoop = basketball_moveit.scripts.spawn_hoop:main',
+            'toss = basketball_moveit.scripts.toss:main',
         ],
     },
 )
