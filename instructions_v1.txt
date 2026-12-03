@@ -1,0 +1,39 @@
+What to run on physical system
+
+mkdir -p ~/workspaces && cd ~/workspaces
+git clone https://github.com/eb45/basketball.git
+cd basketball
+git checkout overhead-toss
+git log -1 --oneline
+
+
+cd ~/workspaces/basketball && git pull
+xhost +local:
+docker run --rm -it --name kinova --net=host -e DISPLAY=$DISPLAY -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -v /tmp/.X11-unix:/tmp/.X11-unix:ro -v ~/workspaces:/root/workspaces -v /dev:/dev --device-cgroup-rule "c 81:* rmw" --device-cgroup-rule "c 189:* rmw" ghcr.io/mems-intro-to-robotics/mems-robotics-toolkit:kinova-jazzy-latest
+
+For first terminal:
+apt-get update && apt-get install -y ros-jazzy-usb-cam ros-jazzy-realsense2-camera
+cd /root/workspaces/basketball/ros2_ws
+colcon build --symlink-install
+source install/setup.bash
+
+For other terminals:
+docker exec -it kinova bash
+cd /root/workspaces/basketball/ros2_ws && source install/setup.bash
+
+Terminal 2:
+alias | grep -i kinova
+
+Terminal 3:
+ros2 launch basketball_moveit realsense_ball.launch.py x:=0.24 y:=0.0 z:=1.0 pitch:=1.5708 ball_diameter:=0.06
+
+Terminal 4: check cam sees ball
+ros2 run rqt_image_view rqt_image_view /ball_detector/debug
+
+Doing the toss:
+ros2 run basketball_moveit toss --max-joint-speed 1.0 --windup 1.50 -0.30 0.00 --follow-through 0.00 0.60 0.30
+ros2 run basketball_moveit toss --max-joint-speed 1.0
+
+gz service -s /world/empty/set_pose --reqtype gz.msgs.Pose --reptype gz.msgs.Boolean --timeout 3000 --req 'name: "gz_ball", position: {x: 0.24, y: -0.25, z: 0.2773}'
+ros2 run basketball_moveit spawn_hoop --new-ball
+ros2 run basketball_moveit toss --max-joint-speed 1.0 --windup 1.50 -0.30 0.00 --follow-through 0.00 0.60 0.30
