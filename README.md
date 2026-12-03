@@ -45,8 +45,8 @@ The arm picks up the ball, winds back over its shoulder, and throws it into a ho
 
 | # | Command |
 |---|---|
-| 6 | `ros2 run basketball_moveit spawn_hoop --y 0.70` |
-| 7 | `ros2 run basketball_moveit toss --max-joint-speed 1.0 --windup 1.00 -1.00 -1.00 --follow-through -0.70 0.70 0.70` |
+| 6 | `ros2 run basketball_moveit spawn_hoop` |
+| 7 | `ros2 run basketball_moveit toss --max-joint-speed 1.0 --dry-run` (drop `--dry-run` to throw) |
 
 `spawn_hoop` adds the hoop to Gazebo and MoveIt, and a ball the gripper can hold and let go of. Wait for `the gripper hold is ready`. If it prints `WARNING: Gazebo did not confirm the gripper hold` instead, restart the sim: `toss` cannot hold the ball without it (this happens on some starts).
 
@@ -56,7 +56,7 @@ The arm picks up the ball, winds back over its shoulder, and throws it into a ho
 - `--windup` and `--follow-through` (shoulder, elbow, wrist in rad) set the throwing arc. These values swing all three joints, which is what reaches a hoop at `--y 0.70` (0.79 m from the base) under 1.0 rad/s. A hoop at `--y 0.35` also works with the default arc (leave both flags out). At 1.0 rad/s, `--y 0.80` and farther could not be planned.
 - One throw per start: after a throw the ball is somewhere past the hoop. Restart the sim, or put the ball back on its spot in Gazebo, wait until it stops rolling, and run `toss` again:
   ```bash
-  gz service -s /world/empty/set_pose --reqtype gz.msgs.Pose --reptype gz.msgs.Boolean --timeout 3000 --req 'name: "gz_ball", position: {x: 0.24, y: 0.0, z: 0.2773}'
+  gz service -s /world/empty/set_pose --reqtype gz.msgs.Pose --reptype gz.msgs.Boolean --timeout 3000 --req 'name: "gz_ball", position: {x: 0.24, y: -0.25, z: 0.2773}'
   ```
 
 Tested in Gazebo with a stand-in table at the station's table height, not yet with terminal 1's full station: with the hoop at `--y 0.35` the ball went in from 4 of 4 start spots at 1.6 rad/s and 3 of 3 at 1.0 rad/s, and at `--y 0.70` it went in on the one throw tried.

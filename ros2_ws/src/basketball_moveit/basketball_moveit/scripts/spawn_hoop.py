@@ -38,7 +38,7 @@ BOARD_HEIGHT = 0.914  # above the tabletop
 BACKBOARD = (0.01, 0.30, 0.20)  # thickness, width, height
 BACKBOARD_BELOW_RIM = 0.05
 RIM_GAP = 0.03  # rim to backboard
-DEFAULT_Y = 0.20
+DEFAULT_Y = 0.0  # centered on the whiteboard, straight in front of the arm
 # 14 cm above the tabletop. Top-down reach over the rim ends at about
 # end_effector_link z = 0.33, and a toss holds it rim + 0.07 + 0.157 high.
 DEFAULT_RIM_Z = 0.08

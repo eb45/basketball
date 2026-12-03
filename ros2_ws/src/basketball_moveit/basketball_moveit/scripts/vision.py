@@ -24,7 +24,7 @@ CAM_POS = (0.24, 0.0, 1.0)
 BALL_DIAMETER = 0.08
 TABLE_TOP_Z = -0.0627
 BALL_Z = TABLE_TOP_Z + BALL_DIAMETER / 2
-BALL_XY = (0.24, 0.0)
+BALL_XY = (0.24, -0.20)  # off to the side, clear of the centered hoop
 
 # OpenCV HSV (H 0-179). Defaults match an orange ball: RGB (1, 0.45, 0).
 HSV_LOW = (5, 150, 100)
