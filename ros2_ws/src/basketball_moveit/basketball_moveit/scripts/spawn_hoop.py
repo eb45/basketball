@@ -279,7 +279,7 @@ def update_planning_scene(center, timeout=10.0):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description="Spawn the hoop and a throwable ball in Gazebo, and the hoop in the MoveIt scene.")
     parser.add_argument("--y", type=float, default=DEFAULT_Y, help="rim center y, base_link (m)")
     parser.add_argument("--rim-z", type=float, default=DEFAULT_RIM_Z, help="rim height, base_link (m)")
     parser.add_argument("--no-moveit", action="store_true", help="only change Gazebo")
