@@ -5,12 +5,51 @@ from launch.actions import ExecuteProcess, IncludeLaunchDescription, TimerAction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
+import xml.etree.ElementTree as ET
 
 from whiteboard_setup.station import STATION_MODEL, station_sdf
 
 CAMERA_POSE = ("pose: {position: {x: -0.75, y: -1.05, z: 1.05}, "
                "orientation: {x: -0.0588, y: 0.1468, z: 0.3672, w: 0.9166}}")
 
+def duke_station_sdf():
+
+    root = ET.fromstring(station_sdf())
+    link = root.find("./model/link")
+
+    court_path = (
+        "/root/workspaces/basketball/ros2_ws/src/"
+        "basketball_moveit/models/duke_court"
+    )
+
+    court = ET.fromstring(f"""
+        <visual name="duke_court">
+            <pose>-0.212 0 0.2374 0 0 0</pose>
+
+            <geometry>
+                <mesh>
+                    <uri>file://{court_path}/court.obj</uri>
+                    <scale>1 1 1</scale>
+                </mesh>
+            </geometry>
+
+            <material>
+                <ambient>1 1 1 1</ambient>
+                <diffuse>1 1 1 1</diffuse>
+                <pbr>
+                    <metal>
+                        <albedo_map>{court_path}/court.png</albedo_map>
+                        <roughness>0.7</roughness>
+                        <metalness>0.0</metalness>
+                    </metal>
+                </pbr>
+            </material>
+        </visual>
+    """)
+
+    link.append(court)
+
+    return ET.tostring(root, encoding="unicode")
 
 def generate_launch_description() -> LaunchDescription:
     kinova = IncludeLaunchDescription(
@@ -30,7 +69,7 @@ def generate_launch_description() -> LaunchDescription:
     station = Node(
         package="ros_gz_sim",
         executable="create",
-        arguments=["-string", station_sdf(), "-name", STATION_MODEL, "-allow_renaming", "false"],
+        arguments=["-string", duke_station_sdf(), "-name", STATION_MODEL, "-allow_renaming", "false"],
         output="screen",
     )
     scene = Node(package="whiteboard_setup", executable="whiteboard_scene", output="screen",
