@@ -39,9 +39,7 @@ WINDUP_PAUSE, FINISH_PAUSE, PLAYBACK_SPEED = 0.6, 2.0, 0.25
 TIMEOUT = 15.0
 
 
-# ----------------------------------------------------------------------------------
 # Math functions (no ROS needed)
-# ----------------------------------------------------------------------------------
 # Checks whether the ball is touching the backboard or whiteboard
 def hits_board(position):
     x, y, z = position
@@ -234,10 +232,6 @@ def load_home(current, set_home):
         raise RuntimeError("Saved pose does not match this arm; run with --set-home")
     return positions
 
-
-# ----------------------------------------------------------------------------------
-# The throw
-# ----------------------------------------------------------------------------------
 # Connects to the robot, performs one throw and cleans up
 def run_throw(args):
     import rclpy
