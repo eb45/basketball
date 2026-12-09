@@ -46,20 +46,21 @@ The arm picks up the ball, winds back over its shoulder, and throws it into a ho
 | # | Command |
 |---|---|
 | 6 | `ros2 run basketball_moveit spawn_hoop` |
-| 7 | `ros2 run basketball_moveit toss --max-joint-speed 1.0 --dry-run` (drop `--dry-run` to throw) |
+| 7 | `ros2 run basketball_moveit toss` |
 
 `spawn_hoop` adds the hoop to Gazebo and MoveIt, and a ball the gripper can hold and let go of. Wait for `the gripper hold is ready`. If it prints `WARNING: Gazebo did not confirm the gripper hold` instead, restart the sim: `toss` cannot hold the ball without it (this happens on some starts).
 
 `toss` finds the ball with the camera, grabs it, throws, and prints whether it went in (`Ball crossed rim height ... MADE`). Add `--dry-run` to only plan and check the throw, without moving.
 
-- `--max-joint-speed 1.0` keeps every joint at or under 1.0 rad/s, the real Gen3 Lite's limit for joints 1 to 5 (Kinova user guide). Without it the planner uses the URDF's 1.6 rad/s, which works in the sim but not on the real arm.
-- `--windup` and `--follow-through` (shoulder, elbow, wrist in rad) set the throwing arc. These values swing all three joints, which is what reaches a hoop at `--y 0.70` (0.79 m from the base) under 1.0 rad/s. A hoop at `--y 0.35` also works with the default arc (leave both flags out). At 1.0 rad/s, `--y 0.80` and farther could not be planned.
-- One throw per start: after a throw the ball is somewhere past the hoop. Restart the sim, or put the ball back on its spot in Gazebo, wait until it stops rolling, and run `toss` again:
+- `--max-joint-speed` defaults to 1.0 rad/s, the real Gen3 Lite's limit for joints 1 to 5 (Kinova user guide). That limits the plan; the speed measured at release has read up to 1.11 in a slow sim. 1.6 (the URDF's limit) works in the sim but not on the real arm.
+- The default hoop (`--y 0.50 --rim-z 0.25`) and the default arc go together: the ball leaves almost level and flies 58 cm across. `--windup` and `--follow-through` (shoulder, elbow, wrist in rad) change the arc. At 1.0 rad/s a farther hoop has to be lower: `--y 0.70` only planned at `--rim-z 0.08`. For a 1 m shot, sim only: `spawn_hoop --y 0.70 --rim-z 0.40`, then `toss --max-joint-speed 1.6`.
+- To throw again, replace the ball (moving it with `set_pose` does not stop it rolling), then run `toss`. Give `spawn_hoop` the same `--y` and `--rim-z` as before if you changed them:
   ```bash
-  gz service -s /world/empty/set_pose --reqtype gz.msgs.Pose --reptype gz.msgs.Boolean --timeout 3000 --req 'name: "gz_ball", position: {x: 0.24, y: -0.25, z: 0.2773}'
+  gz service -s /world/empty/remove --reqtype gz.msgs.Entity --reptype gz.msgs.Boolean --timeout 5000 --req 'name: "gz_ball", type: MODEL'
+  ros2 run basketball_moveit spawn_hoop --new-ball
   ```
 
-Tested in Gazebo with a stand-in table at the station's table height, not yet with terminal 1's full station: with the hoop at `--y 0.35` the ball went in from 4 of 4 start spots at 1.6 rad/s and 3 of 3 at 1.0 rad/s, and at `--y 0.70` it went in on the one throw tried.
+Tested with terminal 1's full station and court: the default shot and the 1 m shot each went in on the first throw tried. Earlier, with a stand-in table and the previous default arc (`--windup 1.50 -0.30 -0.30 --follow-through 0.00 0.60 0.60`) and rim height (`--rim-z 0.08`): with the hoop at `--y 0.35` the ball went in from 4 of 4 start spots at 1.6 rad/s and 3 of 3 at 1.0 rad/s, and at `--y 0.70`, with the arc that is now the default, it went in on the one throw tried.
 
 Before the real arm: the arm stops sharply after letting go (about 16 rad/s²; `--brake` sets it), and the real arm's acceleration limit has not been checked. On the real arm, opening the fingers is the release, so `--overhead-lead` and `--release-advance` will need tuning there. `toss --help` lists every option.
 

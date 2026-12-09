@@ -38,10 +38,10 @@ BOARD_HEIGHT = 0.914  # above the tabletop
 BACKBOARD = (0.01, 0.30, 0.20)  # thickness, width, height
 BACKBOARD_BELOW_RIM = 0.05
 RIM_GAP = 0.03  # rim to backboard
-DEFAULT_Y = 0.0  # centered on the whiteboard, straight in front of the arm
-# 14 cm above the tabletop. Top-down reach over the rim ends at about
-# end_effector_link z = 0.33, and a toss holds it rim + 0.07 + 0.157 high.
-DEFAULT_RIM_Z = 0.08
+# Matched to toss.py's default arc: a nearly level throw, 58 cm across from the
+# release, at 0.96 rad/s. The backboard hangs 14 cm past the whiteboard's edge.
+DEFAULT_Y = 0.50
+DEFAULT_RIM_Z = 0.25  # 31 cm above the tabletop
 
 HOLD_ATTACH = "/basketball/hold/attach"
 HOLD_DETACH = "/basketball/hold/detach"
@@ -123,6 +123,7 @@ class Gazebo:
         self.world = world
         self.node = Node()
         self.poses = {}  # name -> (id, x, y, z), world frame for models
+        self.sim_time = 0.0  # seconds, from the latest poses
         self.attached = None
         self.node.subscribe(Pose_V, f"/world/{world}/pose/info", self._on_poses)
         self.node.subscribe(StringMsg, HOLD_STATE, self._on_hold_state)
@@ -131,6 +132,7 @@ class Gazebo:
         self._detach_pub = self.node.advertise(HOLD_DETACH, Empty)
 
     def _on_poses(self, msg):
+        self.sim_time = msg.header.stamp.sec + msg.header.stamp.nsec * 1e-9
         self.poses = {p.name: (p.id, p.position.x, p.position.y, p.position.z) for p in msg.pose}
 
     def _on_hold_state(self, msg):

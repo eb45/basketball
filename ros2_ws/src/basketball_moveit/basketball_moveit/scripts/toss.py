@@ -20,7 +20,7 @@ whether the ball went through the rim.
 Needs the sim, MoveIt, spawn_overhead_camera, ball_detector, and spawn_hoop:
     ros2 run basketball_moveit toss --dry-run      # plan and check only, no motion
     ros2 run basketball_moveit toss                # one throw
-    ros2 run basketball_moveit toss --max-joint-speed 1.0   # within the real arm's speed
+    ros2 run basketball_moveit toss --max-joint-speed 1.6   # sim only: faster than the real arm
     ros2 run basketball_moveit toss --skip-pick    # the gripper already holds the ball
 """
 
@@ -670,15 +670,18 @@ def let_go_in_moveit(node):
 
 def watch_shot(node, hoop, flick, timeout=4.0):
     """From the release on, follow the Gazebo ball until it drops through rim
-    height; report the result. Runs in its own thread during the throw."""
+    height; report the result. Runs in its own thread during the throw. Timeouts
+    are in sim time, since Gazebo can run much slower than real time; the
+    wall-clock limit only matters if Gazebo is paused or gone."""
     log = node.get_logger()
     hx, hy, hz = hoop
-    deadline = time.time() + 10.0
-    while not flick.released and time.time() < deadline:
+    give_up = time.time() + 180.0
+    deadline = node.gz.sim_time + 10.0
+    while not flick.released and node.gz.sim_time < deadline and time.time() < give_up:
         time.sleep(0.002)
     prev = None
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+    deadline = node.gz.sim_time + timeout
+    while node.gz.sim_time < deadline and time.time() < give_up:
         ball = node.gz.model_xyz(BALL_MODEL)
         if ball is not None and prev is not None and ball != prev and prev[2] >= hz > ball[2]:
             f = (prev[2] - hz) / (prev[2] - ball[2])
@@ -709,15 +712,15 @@ def main():
     parser.add_argument("--angle", type=float, default=45.0,
                         help="preferred launch angle above horizontal, deg (the release point "
                              "closest to it is used)")
-    parser.add_argument("--max-joint-speed", type=float, default=1.6,
-                        help="reject plans needing a faster joint, rad/s (1.6 is the URDF limit; "
-                             "the real arm's is 1.0 for joints 1-5)")
-    parser.add_argument("--windup", type=float, nargs=3, default=[1.50, -0.30, -0.30],
+    parser.add_argument("--max-joint-speed", type=float, default=REAL_ARM_SPEED,
+                        help="reject plans needing a faster joint, rad/s (default 1.0, the real "
+                             "arm's limit for joints 1-5; the URDF's is 1.6, sim only)")
+    parser.add_argument("--windup", type=float, nargs=3, default=[1.00, -1.00, -1.00],
                         metavar=("J2", "J3", "J5"),
                         help="shoulder, elbow, wrist at the wind-up, rad (+J2 leans back, -J3/-J5 bend back). "
                              "The elbow and wrist must be bent forward (+) by the release, or the "
                              "ball flies back into the palm")
-    parser.add_argument("--follow-through", type=float, nargs=3, default=[0.00, 0.60, 0.60],
+    parser.add_argument("--follow-through", type=float, nargs=3, default=[-0.70, 0.70, 0.70],
                         metavar=("J2", "J3", "J5"), help="shoulder, elbow, wrist at the far end of the arc, rad; the release "
                              "and stop are planned within it")
     parser.add_argument("--overhead-accel", type=float, default=8.0,
