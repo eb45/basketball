@@ -9,6 +9,7 @@ from launch.actions import ExecuteProcess, IncludeLaunchDescription, TimerAction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
+import xml.etree.ElementTree as ET
 
 from whiteboard_setup.station import STATION_MODEL, station_sdf
 
